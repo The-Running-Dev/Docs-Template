@@ -58,7 +58,7 @@ pnpm run prebuild:prod && pnpm run build:prod  # Production
 ### Development Commands
 
 **Essential Scripts**:
-- `.\template-build.ps1` - Full development setup (install + prebuild + start)
+- `.\template-run.ps1` - Full development setup (install + prebuild + start)
 - `pnpm run check-all` - Runs format:check + lint + typecheck
 - `tsx ./scripts/pre-build.ts` - Manual pre-build execution
 

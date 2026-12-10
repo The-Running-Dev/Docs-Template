@@ -132,7 +132,7 @@ Key parameters: `-CallerProjectDir` (default `.`), `-TargetRelativeDir` (default
 .\scripts\setup-docs-workflow.ps1 -CallerProjectDir "C:\path\to\caller" -Overwrite
 ```
 
-## `template-build.ps1` - Development Server Launcher
+## `template-run.ps1` - Development Server Launcher
 
 **⚠️ Note:** This script has been simplified and now runs the development server directly in the current terminal rather than a separate window.
 
@@ -142,10 +142,10 @@ Automates the development workflow with comprehensive PowerShell documentation.
 
 ```powershell
 # Run from template directory (uses current directory)
-.\template-build.ps1
+.\template-run.ps1
 
 # Or specify a different app directory
-.\template-build.ps1 -appDir ".\my-docs-site"
+.\template-run.ps1 -appDir ".\my-docs-site"
 ```
 
 **What it does:**
@@ -158,7 +158,7 @@ Automates the development workflow with comprehensive PowerShell documentation.
 
 **Features:**
 
-- 📖 **Full PowerShell Help** - Run `Get-Help .\template-build.ps1 -Full` for complete documentation
+- 📖 **Full PowerShell Help** - Run `Get-Help .\template-run.ps1 -Full` for complete documentation
 - 🔧 **Parameter Validation** - Validates directory paths and provides helpful errors
 - 🚀 **pnpm Integration** - Uses pnpm for faster dependency management
 - ⚙️ **Pre-build Integration** - Automatically runs version generation
