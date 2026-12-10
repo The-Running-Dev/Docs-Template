@@ -54,8 +54,10 @@ SHELL ["pwsh", "-Command", "$ErrorActionPreference = 'Stop';"]
 # Create and change to the template directory.
 WORKDIR /template
 
-# Copy package files first for better Docker layer caching
-COPY package.json pnpm-lock.yaml ./
+# Copy package files first for better Docker layer caching. pnpm-workspace.yaml
+# holds the dependency overrides, and a frozen install fails when the lockfile
+# records overrides that the configuration does not have.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Install dependencies
 RUN pnpm install --frozen-lockfile; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
