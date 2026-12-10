@@ -134,7 +134,7 @@ contradict each other.
 
 ### Developing this repository's own site
 
-- `.\template-build.ps1` from the project root installs dependencies, runs
+- `.\template-run.ps1` from the project root installs dependencies, runs
   pre-build, and starts the dev server in one step.
 - Or manually: `pnpm run prebuild:prod` followed by `pnpm start`.
 

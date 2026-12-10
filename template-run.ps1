@@ -19,15 +19,15 @@
     Can be a relative or absolute path.
 
 .EXAMPLE
-    .\template-build.ps1
+    .\template-run.ps1
     Starts development server for Docusaurus app in current directory.
 
 .EXAMPLE
-    .\template-build.ps1 -appDir ".\my-docs-site"
+    .\template-run.ps1 -appDir ".\my-docs-site"
     Starts development server for Docusaurus app in the specified subdirectory.
 
 .EXAMPLE
-    .\template-build.ps1 -appDir "C:\Projects\Documentation"
+    .\template-run.ps1 -appDir "C:\Projects\Documentation"
     Starts development server for Docusaurus app at the specified absolute path.
 
 .INPUTS
@@ -37,7 +37,7 @@
     None - Opens development server in separate PowerShell window
 
 .NOTES
-    File Name      : template-build.ps1
+    File Name      : template-run.ps1
     Author         : Docusaurus Template
     Prerequisite   : PowerShell 5.0+, pnpm package manager
     
