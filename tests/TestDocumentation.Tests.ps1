@@ -5,11 +5,12 @@
 .DESCRIPTION
     Drives the real gate against fixtures under TestDrive:, the same way
     SetupDocs.Tests.ps1 drives the installer, rather than unit-testing its
-    internal functions. Both -Path and -SettingsPath are parameters, so a
-    fixture needs neither a '.git' marker nor an installed rules file: the
-    gate's own root discovery still resolves to this repository, but link
-    targets resolve relative to the file being checked, which is what these
-    exercise.
+    internal functions. The gate refuses a link that resolves outside the
+    repository root, and it finds that root from its own location, so the
+    tests run a copy of it inside a fixture repository under TestDrive: (a
+    '.git' folder is the marker). Every fixture lives in that repository, and
+    a file placed beside it is outside, which the confinement cases need.
+    -SettingsPath is a parameter, so no installed rules file is needed.
 
     The gate throws on a blocking finding, so each invocation catches that and
     folds it into the captured output alongside anything written before it.
@@ -25,7 +26,12 @@
 
 BeforeAll {
     $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-    $script:gateScript = Join-Path $repoRoot 'scripts' 'template' 'Test-Documentation.ps1'
+    $script:fixtureRoot = Join-Path $TestDrive 'repo'
+    New-Item -ItemType Directory -Path (Join-Path $script:fixtureRoot '.git') -Force | Out-Null
+    $gateCopy = Join-Path $script:fixtureRoot 'scripts'
+    New-Item -ItemType Directory -Path $gateCopy -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts' 'template' 'Test-Documentation.ps1') -Destination $gateCopy
+    $script:gateScript = Join-Path $gateCopy 'Test-Documentation.ps1'
 
     # No GeneratedFiles and no terminology, so a fixture exercises link
     # resolution alone and nothing else can colour the result.
@@ -46,7 +52,7 @@ BeforeAll {
             [string[]] $AlsoCreate = @()
         )
 
-        $dir = Join-Path $TestDrive $Name
+        $dir = Join-Path $script:fixtureRoot $Name
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $dir 'index.md') -Value $Markdown -NoNewline
         foreach ($file in $AlsoCreate) {
@@ -181,5 +187,55 @@ See [the section](#not-a-heading).
 ```
 '@
         Invoke-Gate -FixtureDir $dir | Should -Match 'not-a-heading'
+    }
+}
+
+Describe 'Test-Documentation.ps1 repository root confinement' {
+    BeforeAll {
+        # Real files just outside the fixture repository: a target that does not
+        # exist would be reported anyway, so these prove the refusal is about
+        # where the link points rather than whether it resolves.
+        Set-Content -LiteralPath (Join-Path $TestDrive 'outside.md') -Value '# Outside' -NoNewline
+        New-Item -ItemType Directory -Path (Join-Path $TestDrive 'repo-other') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $TestDrive 'repo-other' 'x.md') -Value '# Sibling' -NoNewline
+    }
+
+    It 'refuses an existing target above the repository root' {
+        $dir = New-GateFixture -Name 'escape-existing' -Markdown @'
+# Doc
+
+See [outside](../../outside.md).
+'@
+        Invoke-Gate -FixtureDir $dir | Should -Match 'outside\.md'' resolves outside the repository root'
+    }
+
+    It 'refuses a sibling folder whose name starts with the root''s name' {
+        # A string-prefix comparison would take '<root>-other' as inside.
+        $dir = New-GateFixture -Name 'escape-sibling' -Markdown @'
+# Doc
+
+See [sibling](../../repo-other/x.md).
+'@
+        Invoke-Gate -FixtureDir $dir | Should -Match 'resolves outside the repository root'
+    }
+
+    It 'refuses a percent-encoded climb after decoding it' {
+        $dir = New-GateFixture -Name 'escape-encoded' -Markdown @'
+# Doc
+
+See [encoded](..%2F..%2Foutside.md).
+'@
+        Invoke-Gate -FixtureDir $dir | Should -Match 'resolves outside the repository root'
+    }
+
+    It 'accepts a link that leaves and re-enters the repository root' {
+        $dir = New-GateFixture -Name 'escape-reenter' -AlsoCreate @('target.md') -Markdown @'
+# Doc
+
+See [it](../../repo/escape-reenter/target.md).
+'@
+        $output = Invoke-Gate -FixtureDir $dir
+        $output | Should -Not -Match 'resolves outside'
+        $output | Should -Match 'Documentation checks passed'
     }
 }
