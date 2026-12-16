@@ -13,6 +13,10 @@ Relative link targets must exist on disk, and a #fragment must match a heading
 in the target document. External and site-absolute links are reported as out of
 scope rather than fetched, so the gate never depends on network reachability.
 
+A project can also set SizeBudgets in its rules file (a byte limit per file glob,
+with reasoned exemptions) and list project scripts under Extensions, which add
+checks the template does not know. See DocumentationRules.psd1.
+
 Terminology rules enforce consistent product-name casing over prose only.
 Fenced code, inline code, link targets, and bare URLs are masked first, so
 commands, file paths, and URLs are never flagged.
@@ -1011,6 +1015,194 @@ function Test-DocumentationClaim {
     }
 }
 
+function ConvertTo-GlobRegex {
+    <#
+    .SYNOPSIS
+    Compiles a root-relative glob to an anchored regex: `**` crosses directories, `*` does not.
+    #>
+    param (
+        [Parameter(Mandatory)]
+        [string] $Glob
+    )
+
+    $pattern = [regex]::Escape($Glob).Replace('\*\*/', '(?:.*/)?').Replace('\*\*', '.*').Replace('\*', '[^/]*')
+    return [regex]::new("^$pattern$", [Text.RegularExpressions.RegexOptions]::CultureInvariant)
+}
+
+function Test-SizeBudget {
+    <#
+    .SYNOPSIS
+    Reports a file over the byte budget its glob sets, and an exemption that gives no reason.
+    #>
+    param (
+        [Parameter(Mandatory)]
+        [System.IO.FileInfo[]] $File,
+
+        [Parameter(Mandatory)]
+        [string] $Root,
+
+        [Parameter(Mandatory)]
+        [hashtable] $Settings,
+
+        [Parameter(Mandatory)]
+        [string] $RulesPath
+    )
+
+    if (-not $Settings.Contains('SizeBudgets')) {
+        return
+    }
+
+    $rulesRelative = Get-RelativeDocumentationPath -FullPath $RulesPath -Root $Root
+
+    foreach ($budget in $Settings.SizeBudgets) {
+        $severity = if ($budget.Contains('Severity')) { $budget.Severity } else { 'Error' }
+        $exempt = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+
+        if ($budget.Contains('Exemptions')) {
+            foreach ($exemption in $budget.Exemptions) {
+                if (-not $exemption.Contains('Reason') -or [string]::IsNullOrWhiteSpace($exemption.Reason)) {
+                    New-DocumentationFinding `
+                        -RelativePath $rulesRelative `
+                        -Line 1 `
+                        -Column 1 `
+                        -Severity 'Error' `
+                        -Rule 'SizeBudget' `
+                        -Message (
+                            "Exemption '$($exemption.Path)' from the '$($budget.Path)' budget has no Reason. " +
+                            'Every exemption states why it is one.'
+                        )
+                    continue
+                }
+
+                [void] $exempt.Add($exemption.Path)
+            }
+        }
+
+        $matcher = ConvertTo-GlobRegex -Glob $budget.Path
+
+        foreach ($candidate in $File) {
+            $relative = Get-RelativeDocumentationPath -FullPath $candidate.FullName -Root $Root
+
+            if (-not $matcher.IsMatch($relative) -or $exempt.Contains($relative)) {
+                continue
+            }
+
+            if ($candidate.Length -gt $budget.Bytes) {
+                New-DocumentationFinding `
+                    -RelativePath $relative `
+                    -Line 1 `
+                    -Column 1 `
+                    -Severity $severity `
+                    -Rule 'SizeBudget' `
+                    -Message (
+                        "File is $($candidate.Length) bytes, over the $($budget.Bytes)-byte budget for " +
+                        "'$($budget.Path)'. Partition it, or add an exemption with a reason to '$rulesRelative'."
+                    )
+            }
+        }
+    }
+}
+
+function Invoke-DocumentationExtension {
+    <#
+    .SYNOPSIS
+    Runs the project scripts the rules file lists under Extensions and returns their findings.
+
+    .DESCRIPTION
+    An extension is a project-owned script, named relative to the repository root, that adds
+    checks the template does not know: rules about one project's own generated files, its own
+    registers, its own layout. It is invoked as `& <script> -Context <hashtable>` and emits
+    findings built with New-DocumentationFinding, which it can call because it runs as a child
+    of this script. The context carries:
+
+        Root          Repository root.
+        File          The Markdown files this run scans (FileInfo[]).
+        Settings      The parsed rules file.
+        SettingsPath  Where it was read from.
+        AnchorCache   The heading-anchor cache, for Get-CachedDocumentationAnchor.
+        MaskedLine    Lines per file full path, with code and link targets masked, the form
+                      link checks read.
+
+    A script that is missing, resolves outside the repository, throws, or emits something that
+    is not a finding is itself a finding, never a skipped check: a check that quietly stops
+    running looks identical to one that passes.
+    #>
+    param (
+        [Parameter(Mandatory)]
+        [hashtable] $Settings,
+
+        [Parameter(Mandatory)]
+        [string] $Root,
+
+        [Parameter(Mandatory)]
+        [string] $RulesPath,
+
+        [Parameter(Mandatory)]
+        [hashtable] $Context
+    )
+
+    if (-not $Settings.Contains('Extensions')) {
+        return
+    }
+
+    $rulesRelative = Get-RelativeDocumentationPath -FullPath $RulesPath -Root $Root
+
+    foreach ($extension in @($Settings.Extensions)) {
+        $full = [IO.Path]::GetFullPath((Join-Path $Root $extension))
+
+        $problem = if (-not (Test-DocumentationPathInsideRoot -FullPath $full -Root $Root)) {
+            "Extension '$extension' resolves outside the repository root."
+        }
+        elseif (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+            "Extension '$extension' does not exist."
+        }
+
+        if ($problem) {
+            New-DocumentationFinding `
+                -RelativePath $rulesRelative `
+                -Line 1 `
+                -Column 1 `
+                -Severity 'Error' `
+                -Rule 'Extension' `
+                -Message $problem
+            continue
+        }
+
+        try {
+            $results = @(& $full -Context $Context)
+        }
+        catch {
+            New-DocumentationFinding `
+                -RelativePath $extension `
+                -Line 1 `
+                -Column 1 `
+                -Severity 'Error' `
+                -Rule 'Extension' `
+                -Message "Extension failed: $($_.Exception.Message)"
+            continue
+        }
+
+        foreach ($result in $results) {
+            $names = @(if ($null -ne $result) { $result.PSObject.Properties.Name })
+            $isFinding = $names.Count -gt 0 -and
+                @('RelativePath', 'Line', 'Column', 'Severity', 'Rule', 'Message').Where({ $names -notcontains $_ }).Count -eq 0
+
+            if ($isFinding) {
+                $result
+            }
+            else {
+                New-DocumentationFinding `
+                    -RelativePath $extension `
+                    -Line 1 `
+                    -Column 1 `
+                    -Severity 'Error' `
+                    -Rule 'Extension' `
+                    -Message 'Extension emitted output that is not a finding. Build findings with New-DocumentationFinding.'
+            }
+        }
+    }
+}
+
 function Test-GeneratedDocumentationFile {
     <#
     .SYNOPSIS
@@ -1098,6 +1290,8 @@ $documentationFiles = Get-DocumentationFile `
     -Root $repositoryRoot `
     -Settings $settings
 
+$maskedByPath = @{}
+
 $findings = @(
     if ($settings.Contains('GeneratedFiles')) {
         foreach ($generated in $settings.GeneratedFiles) {
@@ -1105,12 +1299,20 @@ $findings = @(
         }
     }
 
+    Test-SizeBudget `
+        -File $documentationFiles `
+        -Root $repositoryRoot `
+        -Settings $settings `
+        -RulesPath $SettingsPath
+
     foreach ($file in $documentationFiles) {
         $lines = Get-CachedDocumentationLines -FullPath $file.FullName
+        $maskedLinks = Get-MaskedDocumentationLine -Line $lines
+        $maskedByPath[$file.FullName] = $maskedLinks
 
         Test-DocumentationLink `
             -File $file `
-            -MaskedLine (Get-MaskedDocumentationLine -Line $lines) `
+            -MaskedLine $maskedLinks `
             -Root $repositoryRoot `
             -Cache $anchorCache `
             -PathCache $pathExistsCache
@@ -1135,6 +1337,19 @@ $findings = @(
         -File $documentationFiles `
         -Root $repositoryRoot `
         -Settings $settings
+
+    Invoke-DocumentationExtension `
+        -Settings $settings `
+        -Root $repositoryRoot `
+        -RulesPath $SettingsPath `
+        -Context @{
+            Root = $repositoryRoot
+            File = $documentationFiles
+            Settings = $settings
+            SettingsPath = $SettingsPath
+            AnchorCache = $anchorCache
+            MaskedLine = $maskedByPath
+        }
 )
 
 if ($findings.Count -gt 0) {

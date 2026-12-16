@@ -386,6 +386,145 @@ Describe 'Test-Documentation.ps1 claims' {
     }
 }
 
+Describe 'Test-Documentation.ps1 size budgets and extensions' {
+    BeforeAll {
+        # A fixture with its own rules file carrying extra keys, and optional extra files
+        # written relative to the fixture repository root.
+        function Invoke-RulesGate {
+            param(
+                [Parameter(Mandatory)][string] $Name,
+                [Parameter(Mandatory)][string] $Index,
+                [Parameter(Mandatory)][AllowEmptyString()][string] $ExtraRules,
+                [hashtable] $RootFile = @{}
+            )
+
+            $dir = New-GateFixture -Name $Name -Markdown $Index
+            foreach ($relative in $RootFile.Keys) {
+                $path = Join-Path $script:fixtureRoot $relative
+                New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+                Set-Content -LiteralPath $path -Value $RootFile[$relative] -NoNewline
+            }
+            $rules = Join-Path $TestDrive "$Name-rules.psd1"
+            Set-Content -LiteralPath $rules -NoNewline -Value @"
+@{
+    Terminology = @()
+    ExcludedSegments = @('.git')
+    GeneratedFiles = @()
+    ExcludedFiles = @()
+$ExtraRules
+}
+"@
+            return & {
+                try { & $script:gateScript -Path $dir -SettingsPath $rules }
+                catch { $_ }
+            } *>&1 | Out-String
+        }
+    }
+
+    It 'reports a file over its byte budget' {
+        $out = Invoke-RulesGate -Name 'budget-over' -Index ('# Doc ' + ('x' * 200)) -ExtraRules @"
+    SizeBudgets = @( @{ Path = 'budget-over/*.md'; Bytes = 100 } )
+"@
+        $out | Should -Match 'budget-over/index\.md:1:1 \[Error\] SizeBudget: File is \d+ bytes, over the 100-byte budget'
+        $out | Should -Match 'Documentation checks failed'
+    }
+
+    It 'passes a file within its byte budget' {
+        $out = Invoke-RulesGate -Name 'budget-under' -Index '# Doc' -ExtraRules @"
+    SizeBudgets = @( @{ Path = 'budget-under/*.md'; Bytes = 100 } )
+"@
+        $out | Should -Match 'Documentation checks passed'
+        $out | Should -Not -Match 'SizeBudget'
+    }
+
+    It 'honours the Warning severity of a budget' {
+        $out = Invoke-RulesGate -Name 'budget-warn' -Index ('# Doc ' + ('x' * 200)) -ExtraRules @"
+    SizeBudgets = @( @{ Path = 'budget-warn/*.md'; Bytes = 100; Severity = 'Warning' } )
+"@
+        $out | Should -Match '\[Warning\] SizeBudget'
+        $out | Should -Match 'Documentation checks passed'
+    }
+
+    It 'skips a file with a reasoned exemption' {
+        $out = Invoke-RulesGate -Name 'budget-exempt' -Index ('# Doc ' + ('x' * 200)) -ExtraRules @"
+    SizeBudgets = @( @{
+        Path = 'budget-exempt/*.md'; Bytes = 100
+        Exemptions = @( @{ Path = 'budget-exempt/index.md'; Reason = 'A ledger searched by identifier.' } )
+    } )
+"@
+        $out | Should -Match 'Documentation checks passed'
+    }
+
+    It 'fails an exemption that gives no reason' {
+        $out = Invoke-RulesGate -Name 'budget-noreason' -Index ('# Doc ' + ('x' * 200)) -ExtraRules @"
+    SizeBudgets = @( @{
+        Path = 'budget-noreason/*.md'; Bytes = 100
+        Exemptions = @( @{ Path = 'budget-noreason/index.md' } )
+    } )
+"@
+        $out | Should -Match "Exemption 'budget-noreason/index\.md' from the 'budget-noreason/\*\.md' budget has no Reason"
+    }
+
+    It 'does not let a single star cross directories' {
+        $dir = New-GateFixture -Name 'budget-glob' -Markdown '# Doc' -AlsoCreate @('deep/inner.md')
+        Set-Content -LiteralPath (Join-Path $dir 'deep' 'inner.md') -NoNewline -Value ('# Inner ' + ('x' * 200))
+        $rules = Join-Path $TestDrive 'budget-glob-rules.psd1'
+        Set-Content -LiteralPath $rules -NoNewline -Value @'
+@{
+    Terminology = @()
+    ExcludedSegments = @('.git')
+    GeneratedFiles = @()
+    ExcludedFiles = @()
+    SizeBudgets = @( @{ Path = 'budget-glob/*.md'; Bytes = 100 } )
+}
+'@
+        $out = & { try { & $script:gateScript -Path $dir -SettingsPath $rules } catch { $_ } } *>&1 | Out-String
+        $out | Should -Match 'Documentation checks passed'
+    }
+
+    It 'runs an extension and reports the findings it emits' {
+        $extension = @'
+param([Parameter(Mandatory)][hashtable] $Context)
+foreach ($file in $Context.File) {
+    New-DocumentationFinding -RelativePath (Get-RelativeDocumentationPath -FullPath $file.FullName -Root $Context.Root) `
+        -Line 1 -Column 1 -Severity 'Error' -Rule 'ProjectRule' -Message "Seen $($Context.MaskedLine[$file.FullName].Count) line(s)."
+}
+'@
+        $out = Invoke-RulesGate -Name 'ext-finding' -Index '# Doc' -ExtraRules "    Extensions = @('ext-finding-checks/Check.ps1')" -RootFile @{ 'ext-finding-checks/Check.ps1' = $extension }
+        $out | Should -Match 'ext-finding/index\.md:1:1 \[Error\] ProjectRule: Seen 1 line\(s\)\.'
+    }
+
+    It 'passes when an extension emits nothing' {
+        $out = Invoke-RulesGate -Name 'ext-clean' -Index '# Doc' -ExtraRules "    Extensions = @('ext-clean-checks/Check.ps1')" -RootFile @{ 'ext-clean-checks/Check.ps1' = 'param([hashtable] $Context)' }
+        $out | Should -Match 'Documentation checks passed'
+    }
+
+    It 'fails a missing extension' {
+        $out = Invoke-RulesGate -Name 'ext-missing' -Index '# Doc' -ExtraRules "    Extensions = @('ext-missing-checks/Nope.ps1')"
+        $out | Should -Match "\[Error\] Extension: Extension 'ext-missing-checks/Nope\.ps1' does not exist"
+    }
+
+    It 'refuses an extension outside the repository root' {
+        $out = Invoke-RulesGate -Name 'ext-outside' -Index '# Doc' -ExtraRules "    Extensions = @('../outside.ps1')"
+        $out | Should -Match "\[Error\] Extension: Extension '\.\./outside\.ps1' resolves outside the repository root"
+    }
+
+    It 'reports an extension that throws' {
+        $out = Invoke-RulesGate -Name 'ext-throws' -Index '# Doc' -ExtraRules "    Extensions = @('ext-throws-checks/Check.ps1')" -RootFile @{ 'ext-throws-checks/Check.ps1' = "param([hashtable] `$Context)`nthrow 'boom'" }
+        $out | Should -Match '\[Error\] Extension: Extension failed: boom'
+    }
+
+    It 'reports extension output that is not a finding' {
+        $out = Invoke-RulesGate -Name 'ext-junk' -Index '# Doc' -ExtraRules "    Extensions = @('ext-junk-checks/Check.ps1')" -RootFile @{ 'ext-junk-checks/Check.ps1' = "param([hashtable] `$Context)`n'not a finding'" }
+        $out | Should -Match '\[Error\] Extension: Extension emitted output that is not a finding'
+    }
+
+    It 'runs no extension when the key is absent' {
+        $out = Invoke-RulesGate -Name 'ext-none' -Index '# Doc' -ExtraRules ''
+        $out | Should -Match 'Documentation checks passed'
+    }
+}
+
 Describe 'Test-Documentation.ps1 repository root confinement' {
     BeforeAll {
         # Real files just outside the fixture repository: a target that does not
