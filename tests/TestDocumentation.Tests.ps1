@@ -280,6 +280,112 @@ NPM install
     }
 }
 
+Describe 'Test-Documentation.ps1 claims' {
+    BeforeAll {
+        # Each case names its fixture folder, so Owners and Scope point at <name>/index.md
+        # and <name>/other.md, the paths the gate computes relative to the root.
+        function Invoke-ClaimGate {
+            param(
+                [Parameter(Mandatory)][string] $Name,
+                [Parameter(Mandatory)][string] $Index,
+                [string] $Other
+            )
+
+            $dir = New-GateFixture -Name $Name -Markdown $Index
+            if ($Other) { Set-Content -LiteralPath (Join-Path $dir 'other.md') -Value $Other -NoNewline }
+            $rules = Join-Path $TestDrive "$Name-rules.psd1"
+            Set-Content -LiteralPath $rules -NoNewline -Value @"
+@{
+    Terminology = @()
+    ExcludedSegments = @('.git')
+    GeneratedFiles = @()
+    ExcludedFiles = @()
+    Claims = @{
+        Owners = @{ 'consumer-architecture' = '$Name/index.md' }
+        Scope = @('$Name/index.md', '$Name/other.md')
+        EvidenceTokens = @(
+            @{ Token = 'ArchitectureTest'; MaxStrength = 'contract-checked' }
+            @{ Token = 'SmokeTest'; MaxStrength = 'executed' }
+        )
+    }
+}
+"@
+            return & {
+                try { & $script:gateScript -Path $dir -SettingsPath $rules }
+                catch { $_ }
+            } *>&1 | Out-String
+        }
+
+        function New-Claim([string] $Strength, [string] $Evidence) {
+            $text = "<!-- claim:consumer-architecture`nstrength: $Strength`n"
+            if ($Evidence) { $text += "evidence: $Evidence`n" }
+            return $text + '-->'
+        }
+    }
+
+    It 'passes a claim in its owner file with sufficient evidence' {
+        $out = Invoke-ClaimGate -Name 'claim-ok' -Index ("# Doc`n`n" + (New-Claim 'contract-checked' 'ArchitectureTest') + "`n")
+        $out | Should -Not -Match 'Claim'
+        $out | Should -Match 'Documentation checks passed'
+    }
+
+    It 'rejects a claim declared outside its owner file' {
+        $out = Invoke-ClaimGate -Name 'claim-misplaced' -Index "# Doc`n" -Other ("# Other`n`n" + (New-Claim 'contract-checked' 'ArchitectureTest'))
+        $out | Should -Match 'ClaimDuplicateOwner'
+    }
+
+    It 'rejects a claim declared twice in its owner file' {
+        $block = New-Claim 'contract-checked' 'ArchitectureTest'
+        $out = Invoke-ClaimGate -Name 'claim-twice' -Index "# Doc`n`n$block`n`n$block`n"
+        $out | Should -Match 'ClaimDuplicateOwner'
+    }
+
+    It 'rejects an unknown strength' {
+        $out = Invoke-ClaimGate -Name 'claim-strength' -Index ("# Doc`n`n" + (New-Claim 'solid' 'ArchitectureTest') + "`n")
+        $out | Should -Match "ClaimInvalidStrength.*'solid'"
+    }
+
+    It 'rejects a strength above unvalidated that cites no evidence' {
+        $out = Invoke-ClaimGate -Name 'claim-no-evidence' -Index ("# Doc`n`n" + (New-Claim 'executed' '') + "`n")
+        $out | Should -Match 'ClaimMissingEvidence'
+    }
+
+    It 'rejects evidence that cannot support the claimed strength' {
+        $out = Invoke-ClaimGate -Name 'claim-weak' -Index ("# Doc`n`n" + (New-Claim 'executed' 'ArchitectureTest') + "`n")
+        $out | Should -Match 'ClaimInsufficientEvidence'
+    }
+
+    It 'accepts the strongest of several cited gates' {
+        $out = Invoke-ClaimGate -Name 'claim-strong' -Index ("# Doc`n`n" + (New-Claim 'executed' 'ArchitectureTest, SmokeTest') + "`n")
+        $out | Should -Not -Match 'Claim'
+    }
+
+    It 'flags a strength restated in a document that owns no claim' {
+        $out = Invoke-ClaimGate -Name 'claim-restated' -Index ("# Doc`n`n" + (New-Claim 'unvalidated' '') + "`n") -Other "# Other`n`nARM64 support remains unvalidated.`n"
+        $out | Should -Match 'ClaimRestatement'
+    }
+
+    It 'does not flag a restatement inside code' {
+        $out = Invoke-ClaimGate -Name 'claim-restated-code' -Index ("# Doc`n`n" + (New-Claim 'unvalidated' '') + "`n") -Other "# Other`n`nSupport ``remains unvalidated`` here.`n"
+        $out | Should -Not -Match 'ClaimRestatement'
+    }
+
+    It 'flags a coverage floor presented as a proven claim' {
+        $out = Invoke-ClaimGate -Name 'floor-bad' -Index "# Doc`n`nThe coverage floor proves the library works.`n"
+        $out | Should -Match 'CoverageFloorScope'
+    }
+
+    It 'accepts a coverage floor that states it is a lower bound' {
+        $out = Invoke-ClaimGate -Name 'floor-ok' -Index "# Doc`n`nThe coverage floor is a unit-only lower bound, not proof the library is tested.`n"
+        $out | Should -Not -Match 'CoverageFloorScope'
+    }
+
+    It 'checks nothing when the rules declare no Claims' {
+        $dir = New-GateFixture -Name 'claim-none' -Markdown ("# Doc`n`n<!-- claim:x`nstrength: bogus`n-->`n`nThe coverage floor proves it.`n")
+        Invoke-Gate -FixtureDir $dir | Should -Not -Match 'Claim|CoverageFloor'
+    }
+}
+
 Describe 'Test-Documentation.ps1 repository root confinement' {
     BeforeAll {
         # Real files just outside the fixture repository: a target that does not
