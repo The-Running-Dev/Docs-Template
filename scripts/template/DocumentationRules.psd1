@@ -69,6 +69,32 @@
     )
     # --- GeneratedFiles:end ---
 
+    # Optional. A project that states how well each capability is validated can have
+    # the gate enforce one canonical owner per subject, a valid strength, and evidence
+    # sufficient for that strength. Omit the key to skip these checks entirely.
+    #
+    # A claim is an HTML comment in its owner file, invisible when rendered:
+    #
+    #   <!-- claim:consumer-architecture
+    #   strength: contract-checked
+    #   evidence: ArchitectureTest
+    #   -->
+    #
+    # Owners maps each subject to the one file allowed to declare it. Scope lists the
+    # documents checked, which also bounds the coverage-floor rule: a line there that
+    # mentions the coverage floor with a proven/tested/verified claim must also say it
+    # is a unit-only lower bound. EvidenceTokens ranks each citable gate by the highest
+    # strength it can support (unvalidated < contract-checked < executed).
+    #
+    # Claims = @{
+    #     Owners = @{ 'consumer-architecture' = 'README.md' }
+    #     Scope = @('README.md')
+    #     EvidenceTokens = @(
+    #         @{ Token = 'ArchitectureTest'; MaxStrength = 'contract-checked' }
+    #         @{ Token = 'PackedConsumerSmokeTest'; MaxStrength = 'executed' }
+    #     )
+    # }
+
     # Individual files excluded from scanning, relative to the project root.
     ExcludedFiles = @(
         'CHANGELOG.md'
