@@ -95,6 +95,35 @@
     #     )
     # }
 
+    # Optional. Byte budgets for the Markdown files a glob names, for files that are read
+    # whole by a person or an agent. A file over its budget is a finding at the stated
+    # Severity ('Error' blocks, 'Warning' does not), naming the file and its size. `**`
+    # crosses directories; `*` does not. An exemption names one file and must carry a
+    # Reason: the gate fails on an exemption without one, so a new exemption is a reviewed
+    # statement and never a silent skip. Omit the key to skip these checks entirely.
+    #
+    # SizeBudgets = @(
+    #     @{
+    #         Path = 'docs/docs/**/*.md'
+    #         Bytes = 65536
+    #         Severity = 'Error'
+    #         Exemptions = @(
+    #             @{ Path = 'docs/docs/TODO.md'; Reason = 'A ledger searched by identifier, not read through.' }
+    #         )
+    #     }
+    # )
+
+    # Optional. Project scripts, relative to the project root, that add checks specific to
+    # this project: rules about its own generated files, registers or layout. Each runs as
+    # `& <script> -Context <hashtable>` and emits findings built with
+    # New-DocumentationFinding, which it can call because it runs as a child of the gate.
+    # The context holds Root, File (the scanned files), Settings, SettingsPath, AnchorCache
+    # and MaskedLine (masked lines per file full path). A script that is missing, resolves
+    # outside the repository, throws, or emits something that is not a finding is itself
+    # an Error finding. Omit the key to run none.
+    #
+    # Extensions = @('build/Test-ProjectDocumentation.ps1')
+
     # Individual files excluded from scanning, relative to the project root.
     ExcludedFiles = @(
         'CHANGELOG.md'
