@@ -112,6 +112,32 @@ if (-not (Test-Path -LiteralPath $SettingsPath -PathType Leaf)) {
 
 $settings = Import-PowerShellDataFile -LiteralPath $SettingsPath
 
+# Terminology is checked on every prose line, so one compiled alternation
+# replaces a regex per variant per line. It keeps the same whole-word rule and
+# maps each match back to the spelling it requires. Longer variants come first,
+# so 'Docker file' wins over a shorter variant that is its prefix.
+$terminologyByVariant = [System.Collections.Generic.Dictionary[string, string]]::new(
+    [System.StringComparer]::Ordinal
+)
+foreach ($rule in $settings.Terminology) {
+    foreach ($variant in $rule.Variants) {
+        if (-not $terminologyByVariant.ContainsKey($variant)) {
+            $terminologyByVariant[$variant] = $rule.Required
+        }
+    }
+}
+$terminologyMatcher = if ($terminologyByVariant.Count -gt 0) {
+    $alternatives = @(
+        $terminologyByVariant.Keys |
+            Sort-Object -Property Length -Descending |
+            ForEach-Object { [regex]::Escape($_) }
+    )
+    [regex]::new(
+        '(?<![\w-])(?<variant>' + ($alternatives -join '|') + ')(?![\w-])',
+        [Text.RegularExpressions.RegexOptions]::CultureInvariant
+    )
+}
+
 if (-not $PSBoundParameters.ContainsKey('Path')) {
     $Path = @($repositoryRoot)
 }
@@ -263,14 +289,26 @@ function Get-MaskedDocumentationLine {
             continue
         }
 
+        # Most prose lines contain none of the syntax masked below, so each
+        # regex runs only when a cheap substring test says it could match.
+        $value = $current
+
         # Inline code spans, longest runs first so ``a`b`` is handled correctly.
-        $value = [regex]::Replace($current, '(`+)(?:.*?)\1', { ' ' * $args[0].Length })
+        if ($value.Contains('`')) {
+            $value = [regex]::Replace($value, '(`+)(?:.*?)\1', { ' ' * $args[0].Length })
+        }
 
         if ($MaskLinkTarget) {
             # Link and image targets plus bare URLs are addresses, not prose.
-            $value = [regex]::Replace($value, '\]\([^)]*\)', { ' ' * $args[0].Length })
-            $value = [regex]::Replace($value, '^\s{0,3}\[[^\]]+\]:\s*\S+', { ' ' * $args[0].Length })
-            $value = [regex]::Replace($value, '<?https?://\S+>?', { ' ' * $args[0].Length })
+            if ($value.Contains('](')) {
+                $value = [regex]::Replace($value, '\]\([^)]*\)', { ' ' * $args[0].Length })
+            }
+            if ($value.Contains(']:')) {
+                $value = [regex]::Replace($value, '^\s{0,3}\[[^\]]+\]:\s*\S+', { ' ' * $args[0].Length })
+            }
+            if ($value.Contains('http://') -or $value.Contains('https://')) {
+                $value = [regex]::Replace($value, '<?https?://\S+>?', { ' ' * $args[0].Length })
+            }
         }
 
         $masked[$index] = $value
@@ -309,7 +347,7 @@ function Get-DocumentationAnchor {
         [string] $FullPath
     )
 
-    $lines = @(Get-Content -LiteralPath $FullPath)
+    $lines = Get-CachedDocumentationLines -FullPath $FullPath
     $masked = Get-MaskedDocumentationLine -Line $lines
     $anchors = [System.Collections.Generic.HashSet[string]]::new(
         [System.StringComparer]::OrdinalIgnoreCase
@@ -319,6 +357,14 @@ function Get-DocumentationAnchor {
     $headingPattern = '^\s{0,3}#{1,6}\s+(.+?)\s*$'
 
     for ($index = 0; $index -lt $lines.Count; $index++) {
+        # An inline <a id="..."></a> is an anchor too, outside code. Tables and
+        # retired sections use one so links to them outlive the heading.
+        if ($masked[$index].Contains('<a')) {
+            foreach ($inline in [regex]::Matches($masked[$index], '<a\s+id="([^"]+)"\s*>')) {
+                $null = $anchors.Add($inline.Groups[1].Value)
+            }
+        }
+
         # The masked line only decides whether this is a heading outside a fence;
         # the text comes from the original, since inline code is part of the slug.
         if (-not [regex]::IsMatch($masked[$index], $headingPattern)) {
@@ -354,6 +400,52 @@ function Get-DocumentationAnchor {
 }
 
 $anchorCache = @{}
+$pathExistsCache = @{}
+$documentationLineCache = @{}
+
+function Get-CachedDocumentationLines {
+    <#
+    .SYNOPSIS
+    Reads each Markdown file at most once per run.
+
+    .DESCRIPTION
+    Anchor validation otherwise reopens files already scanned for links, which
+    is expensive when the checkout lives on a sync provider.
+    #>
+    param (
+        [Parameter(Mandatory)]
+        [string] $FullPath
+    )
+
+    if (-not $documentationLineCache.ContainsKey($FullPath)) {
+        $documentationLineCache[$FullPath] = [IO.File]::ReadAllLines($FullPath)
+    }
+    return , @($documentationLineCache[$FullPath])
+}
+
+function Test-CachedDocumentationPath {
+    <#
+    .SYNOPSIS
+    Test-Path with the answer remembered for the rest of the run.
+
+    .DESCRIPTION
+    A corpus links to the same guide, asset or canonical page many times, and a
+    filesystem probe dominates the gate on a synced checkout. The tree does not
+    change during one run, so present and absent paths are both cached.
+    #>
+    param (
+        [Parameter(Mandatory)]
+        [string] $FullPath,
+
+        [Parameter(Mandatory)]
+        [hashtable] $Cache
+    )
+
+    if (-not $Cache.ContainsKey($FullPath)) {
+        $Cache[$FullPath] = Test-Path -LiteralPath $FullPath
+    }
+    return [bool] $Cache[$FullPath]
+}
 
 function Test-DocumentationPathInsideRoot {
     <#
@@ -529,7 +621,10 @@ function Test-DocumentationLink {
         [string] $Root,
 
         [Parameter(Mandatory)]
-        [hashtable] $Cache
+        [hashtable] $Cache,
+
+        [Parameter(Mandatory)]
+        [hashtable] $PathCache
     )
 
     $relativePath = Get-RelativeDocumentationPath -FullPath $File.FullName -Root $Root
@@ -601,7 +696,7 @@ function Test-DocumentationLink {
                 continue
             }
 
-            if (-not (Test-Path -LiteralPath $resolved)) {
+            if (-not (Test-CachedDocumentationPath -FullPath $resolved -Cache $PathCache)) {
                 New-DocumentationFinding `
                     -RelativePath $relativePath `
                     -Line $lineNumber `
@@ -641,26 +736,29 @@ function Test-DocumentationTerminology {
         [Parameter(Mandatory)]
         [string] $Root,
 
+        [Parameter()]
+        [regex] $Matcher,
+
         [Parameter(Mandatory)]
-        [hashtable] $Settings
+        [System.Collections.Generic.Dictionary[string, string]] $RequiredByVariant
     )
+
+    if ($null -eq $Matcher) {
+        return
+    }
 
     $relativePath = Get-RelativeDocumentationPath -FullPath $File.FullName -Root $Root
 
     for ($index = 0; $index -lt $MaskedLine.Count; $index++) {
-        foreach ($rule in $Settings.Terminology) {
-            foreach ($variant in $rule.Variants) {
-                $pattern = '(?<![\w-])' + [regex]::Escape($variant) + '(?![\w-])'
-                foreach ($match in [regex]::Matches($MaskedLine[$index], $pattern)) {
-                    New-DocumentationFinding `
-                        -RelativePath $relativePath `
-                        -Line ($index + 1) `
-                        -Column ($match.Index + 1) `
-                        -Severity 'Warning' `
-                        -Rule 'Terminology' `
-                        -Message "Use '$($rule.Required)' instead of '$variant'."
-                }
-            }
+        foreach ($match in $Matcher.Matches($MaskedLine[$index])) {
+            $variant = $match.Groups['variant'].Value
+            New-DocumentationFinding `
+                -RelativePath $relativePath `
+                -Line ($index + 1) `
+                -Column ($match.Index + 1) `
+                -Severity 'Warning' `
+                -Rule 'Terminology' `
+                -Message "Use '$($RequiredByVariant[$variant])' instead of '$variant'."
         }
     }
 }
@@ -760,19 +858,21 @@ $findings = @(
     }
 
     foreach ($file in $documentationFiles) {
-        $lines = @(Get-Content -LiteralPath $file.FullName)
+        $lines = Get-CachedDocumentationLines -FullPath $file.FullName
 
         Test-DocumentationLink `
             -File $file `
             -MaskedLine (Get-MaskedDocumentationLine -Line $lines) `
             -Root $repositoryRoot `
-            -Cache $anchorCache
+            -Cache $anchorCache `
+            -PathCache $pathExistsCache
 
         Test-DocumentationTerminology `
             -File $file `
             -MaskedLine (Get-MaskedDocumentationLine -Line $lines -MaskLinkTarget) `
             -Root $repositoryRoot `
-            -Settings $settings
+            -Matcher $terminologyMatcher `
+            -RequiredByVariant $terminologyByVariant
     }
 )
 

@@ -190,6 +190,96 @@ See [the section](#not-a-heading).
     }
 }
 
+Describe 'Test-Documentation.ps1 inline anchors' {
+    It 'accepts a link to an inline anchor tag' {
+        $dir = New-GateFixture -Name 'inline-anchor' -Markdown @'
+# Doc
+
+See [the retired row](#w114).
+
+| Slice | Status |
+| --- | --- |
+| <a id="w114"></a>W114 | retired |
+'@
+        Invoke-Gate -FixtureDir $dir | Should -Not -Match 'w114'
+    }
+
+    It 'ignores an anchor tag inside a fenced code block' {
+        $dir = New-GateFixture -Name 'fenced-inline-anchor' -Markdown @'
+# Doc
+
+See [the example](#only-in-code).
+
+```html
+<a id="only-in-code"></a>
+```
+'@
+        Invoke-Gate -FixtureDir $dir | Should -Match 'only-in-code'
+    }
+}
+
+Describe 'Test-Documentation.ps1 terminology' {
+    BeforeAll {
+        $script:termRules = Join-Path $TestDrive 'TerminologyRules.psd1'
+        Set-Content -LiteralPath $script:termRules -NoNewline -Value @'
+@{
+    Terminology = @(
+        @{ Required = 'GitHub'; Variants = @('Github', 'Git Hub') }
+        @{ Required = 'Dockerfile'; Variants = @('Docker', 'Docker file') }
+        @{ Required = 'npm'; Variants = @('NPM') }
+    )
+    ExcludedSegments = @('.git')
+    GeneratedFiles = @()
+    ExcludedFiles = @()
+}
+'@
+
+        function Invoke-TermGate {
+            param([Parameter(Mandatory)][string] $FixtureDir)
+
+            return & {
+                try { & $script:gateScript -Path $FixtureDir -SettingsPath $script:termRules }
+                catch { $_ }
+            } *>&1 | Out-String
+        }
+    }
+
+    It 'reports a wrong spelling with its line, column and required form' {
+        $dir = New-GateFixture -Name 'term-basic' -Markdown "# Doc`n`nHosted on Github today.`n"
+        Invoke-TermGate -FixtureDir $dir | Should -Match "index\.md:3:11 \[Warning\] Terminology: Use 'GitHub' instead of 'Github'"
+    }
+
+    It 'matches whole words only, and case-sensitively' {
+        $dir = New-GateFixture -Name 'term-whole-word' -Markdown "# Doc`n`nGithubber and my-Github and github are fine.`n"
+        Invoke-TermGate -FixtureDir $dir | Should -Not -Match 'Terminology'
+    }
+
+    It 'prefers the longest variant where one is a prefix of another' {
+        $dir = New-GateFixture -Name 'term-longest' -Markdown "# Doc`n`nUse a Docker file here.`n"
+        $output = Invoke-TermGate -FixtureDir $dir
+        $output | Should -Match "instead of 'Docker file'"
+        $output | Should -Not -Match "instead of 'Docker'\."
+    }
+
+    It 'reports every occurrence on a line' {
+        $dir = New-GateFixture -Name 'term-repeat' -Markdown "# Doc`n`nNPM or NPM.`n"
+        ([regex]::Matches((Invoke-TermGate -FixtureDir $dir), "instead of 'NPM'")).Count | Should -Be 2
+    }
+
+    It 'ignores code spans, fences and link targets' {
+        $dir = New-GateFixture -Name 'term-masked' -Markdown @'
+# Doc
+
+Run `NPM install`, or see [the site](https://example.com/Github/NPM).
+
+```sh
+NPM install
+```
+'@
+        Invoke-TermGate -FixtureDir $dir | Should -Not -Match 'Terminology'
+    }
+}
+
 Describe 'Test-Documentation.ps1 repository root confinement' {
     BeforeAll {
         # Real files just outside the fixture repository: a target that does not
