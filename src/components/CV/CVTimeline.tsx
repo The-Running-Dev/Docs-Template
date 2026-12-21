@@ -8,7 +8,7 @@ import {
   faHammer,
   faBriefcase
 } from '@fortawesome/free-solid-svg-icons';
-import type { Role } from './models';
+import type { Bullet, Role } from './models';
 import TechTags from './TechTags';
 
 import './cv-timeline.css';
@@ -37,6 +37,34 @@ function sortByRecent(roles: Role[]): Role[] {
     if (B.end !== A.end) return B.end - A.end;
     return B.start - A.start;
   });
+}
+
+// See the HTML policy on `Bullet` in ./models: values are trusted HTML.
+function renderAchievement(achievement: Bullet, key: number) {
+  if (typeof achievement === 'string') {
+    return <li key={key} dangerouslySetInnerHTML={{ __html: achievement }} />;
+  }
+
+  // { heading: detail } record: render each entry as heading plus detail
+  const entries = Object.entries(achievement ?? {});
+
+  return (
+    <li key={key}>
+      {entries.map(([heading, detail]) => (
+        <span className="timeline-achievement" key={heading}>
+          <strong
+            className="timeline-achievement-heading"
+            dangerouslySetInnerHTML={{ __html: heading }}
+          />
+          {': '}
+          <span
+            className="timeline-achievement-detail"
+            dangerouslySetInnerHTML={{ __html: String(detail) }}
+          />
+        </span>
+      ))}
+    </li>
+  );
 }
 
 const iconMap = {
@@ -119,12 +147,9 @@ export default function Timeline({
                     <div className="timeline-achievements">
                       <h5>Key Achievements</h5>
                       <ul>
-                        {r.achievements.map((achievement, j) => (
-                          <li 
-                            key={j} 
-                            dangerouslySetInnerHTML={{ __html: achievement }} 
-                          />
-                        ))}
+                        {r.achievements.map((achievement, j) =>
+                          renderAchievement(achievement, j)
+                        )}
                       </ul>
                     </div>
                   )}

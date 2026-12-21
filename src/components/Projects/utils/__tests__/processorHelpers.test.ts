@@ -67,6 +67,41 @@ describe('processorHelpers', () => {
     expect(keys).toContain('all-dates');
   });
 
+  describe('catalogue with no recent projects', () => {
+    const stale = [
+      {
+        category: 'Web',
+        subCategories: [
+          {
+            name: 'React',
+            projects: [
+              { title: 'A', summary: 'S', lastModified: '2020-01-01' },
+              { title: 'B', summary: 'S', lastModified: '2021-06-01' }
+            ]
+          }
+        ]
+      }
+    ] as any;
+
+    it('omits an empty Most Recent option and lists All Time', () => {
+      const keys = generateDateOptions(stale).map((o) => o.key);
+      expect(keys).not.toContain('most-recent');
+      expect(keys).toContain('all-dates');
+    });
+
+    it('falls back to all projects when most-recent is empty', () => {
+      const result = applyDateFiltering(stale, 'most-recent');
+      expect(result[0].subCategories[0].projects).toHaveLength(2);
+    });
+
+    it('lists All Time when no project has a date', () => {
+      const undated = [
+        { category: 'X', subCategories: [{ name: 'Y', projects: [{ title: 'A', summary: 'S' }] }] }
+      ] as any;
+      expect(generateDateOptions(undated).map((o) => o.key)).toEqual(['all-dates']);
+    });
+  });
+
   it('generateTagTiers splits by counts', () => {
     const tiers = generateTagTiers(categories);
     expect(tiers.allTagsOption.key).toBe('all-tags');
