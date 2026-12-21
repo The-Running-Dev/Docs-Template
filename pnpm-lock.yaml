@@ -90,8 +90,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0(react@19.1.1)(zod@4.0.17)
       subzerodev-platform-ui-masthead:
-        specifier: 0.0.2
-        version: 0.0.2(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
+        specifier: 0.0.3
+        version: 0.0.3(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
       zod:
         specifier: ^4.0.16
         version: 4.0.17
@@ -7093,8 +7093,8 @@ packages:
       zod:
         optional: true
 
-  subzerodev-platform-ui-masthead@0.0.2:
-    resolution: {integrity: sha512-n/gMjpdF07//sfwde170vwqj5q0lq6idMAdELtkPutP3Gz8UW2JcMNsWu9KN5moM0W4QUgZbDKTmEdno7etNug==}
+  subzerodev-platform-ui-masthead@0.0.3:
+    resolution: {integrity: sha512-kz+wK5UsFUfELX4uw2wzW3Ti4SAuWZgFs6N4xLTjbyH78nmTiUqMx96UhmEM5Wh13FGsKQ8RT5uX/lU0gxRAfA==}
     engines: {node: '>=22'}
     peerDependencies:
       react: ^18.2.0 || ^19.0.0
@@ -16559,7 +16559,7 @@ snapshots:
       react: 19.1.1
       zod: 4.0.17
 
-  subzerodev-platform-ui-masthead@0.0.2(react-dom@19.1.1(react@19.1.1))(react@19.1.1):
+  subzerodev-platform-ui-masthead@0.0.3(react-dom@19.1.1(react@19.1.1))(react@19.1.1):
     optionalDependencies:
       react: 19.1.1
       react-dom: 19.1.1(react@19.1.1)
