@@ -157,7 +157,8 @@ export function generateDateOptions(
   });
 
   if (allDates.length === 0) {
-    return [{ key: 'most-recent', label: 'Most Recent' }];
+    // Nothing is dated, so "Most Recent" could only ever be empty
+    return [{ key: 'all-dates', label: `All Time (${totalProjects})` }];
   }
 
   // Sort dates to find the range
@@ -200,9 +201,12 @@ export function generateDateOptions(
   const olderCount = allDates.filter((date) => date < oneYearAgo).length;
   const allTimeCount = totalProjects; // Use total projects count, not just dated ones
 
-  const options: FilterOption[] = [
-    { key: 'most-recent', label: `Most Recent (${mostRecentCount})` }
-  ];
+  // Only offer "Most Recent" when it has something to show; otherwise the
+  // page would default to an empty "Most Recent (0)" view.
+  const options: FilterOption[] =
+    mostRecentCount > 0
+      ? [{ key: 'most-recent', label: `Most Recent (${mostRecentCount})` }]
+      : [];
 
   // Add options based on available data
   if (allDates.some((date) => date >= oneMonthAgo)) {
@@ -285,7 +289,7 @@ export function applyDateFiltering(
       now.getDate()
     );
 
-    return categories
+    const recent = categories
       .map((category) => ({
         ...category,
         subCategories: category.subCategories
@@ -302,6 +306,12 @@ export function applyDateFiltering(
           .filter((subCategory) => subCategory.projects.length > 0)
       }))
       .filter((category) => category.subCategories.length > 0);
+
+    // No recent projects at all: fall back to everything rather than
+    // showing an empty "No Projects Found" page.
+    return recent.length > 0
+      ? recent
+      : applyDateFiltering(categories, 'all-dates');
   }
 
   const now = new Date();

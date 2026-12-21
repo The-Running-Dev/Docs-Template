@@ -2,7 +2,17 @@ export type Link = { label: string; href: string };
 
 export type Badge = { alt: string; src: string };
 
-export type Bullet = string;
+/**
+ * An achievement is either an HTML string, or a { heading: detail } record
+ * (mirrors cvAchievementSchema in src/config/schemas.ts).
+ *
+ * HTML policy: CV text fields (about.body, quote, role summary, achievements)
+ * are rendered as HTML, unsanitized. They are treated as trusted,
+ * author-controlled content from the site owner's own CV data, including data
+ * fetched from the owner's remote source. Do not feed third-party or
+ * user-submitted text into these fields without sanitizing it first.
+ */
+export type Bullet = string | Record<string, string>;
 
 export type Role = {
   icon?: string;

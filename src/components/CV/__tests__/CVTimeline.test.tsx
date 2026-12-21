@@ -47,6 +47,29 @@ describe('CVTimeline', () => {
     expect(screen.getAllByTestId('icon').length).toBeGreaterThanOrEqual(3);
   });
 
+  it('renders string and object achievements without [object Object]', () => {
+    const roles = [
+      {
+        company: 'Co',
+        title: 'Dev',
+        period: '2020 - 2021',
+        achievements: ['<i>Plain</i> win', { 'Cut costs': 'by <b>40%</b>' }]
+      }
+    ] as any;
+
+    render(<Timeline title="Experience" roles={roles} />);
+
+    expect(document.body.textContent).not.toContain('[object Object]');
+    expect(screen.getByText('Plain')).toBeInTheDocument();
+    expect(
+      document.querySelector('.timeline-achievement-heading')?.textContent
+    ).toBe('Cut costs');
+    expect(
+      document.querySelector('.timeline-achievement-detail')?.textContent
+    ).toBe('by 40%');
+    expect(document.querySelectorAll('.timeline-achievements li')).toHaveLength(2);
+  });
+
   it('handles malformed periods and unknown icons by falling back safely', () => {
     const roles = [
       { company: 'WeirdCo', title: 'Mystery', period: 'N/A', icon: 'faUnknown' },

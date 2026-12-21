@@ -14,6 +14,12 @@ export function DateFilters({
   onDateChange,
   searchTerm
 }: DateFiltersProps): React.ReactElement {
+  // "Most Recent" is omitted when it would be empty, so a stale selection
+  // that matches no option is shown as All Time (which is what is rendered).
+  const effectiveRange = dateOptions.some((o) => o.key === selectedDateRange)
+    ? selectedDateRange
+    : 'all-dates';
+
   return (
     <div className="filterGroup">
       <div className="filterButtons">
@@ -25,7 +31,7 @@ export function DateFilters({
             className={`filterButton ${
               searchTerm
                 ? 'disabled'
-                : selectedDateRange === option.key
+                : effectiveRange === option.key
                   ? 'active'
                   : ''
             }`}

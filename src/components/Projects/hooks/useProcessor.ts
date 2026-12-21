@@ -118,7 +118,7 @@ function getEmptyProcessedData(): ProcessedProjectData {
     categories: [],
     technologyOptions: [{ key: 'all', label: 'All (0)', category: '' }],
     categoryOptions: [{ key: 'all', label: 'All (0)' }],
-    dateOptions: [{ key: 'most-recent', label: 'Most Recent (0)' }],
+    dateOptions: [{ key: 'all-dates', label: 'All Time (0)' }],
     tagOptions: [
       { key: 'all-tags', label: 'All (0)', category: 'tag', count: 0 }
     ],
