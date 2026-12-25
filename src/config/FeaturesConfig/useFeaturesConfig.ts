@@ -100,11 +100,11 @@ export function useFeatureFlag(
   // If it's an enum value, map it to the config key
   if (typeof feature === 'number' && feature in FeatureToConfigMap) {
     const configKey = FeatureToConfigMap[feature as Features];
-    return config[configKey];
+    return config[configKey] === true;
   }
 
   // Otherwise, treat it as a config key string
-  return config[feature as keyof FeaturesConfig];
+  return config[feature as keyof FeaturesConfig] === true;
 }
 
 /**

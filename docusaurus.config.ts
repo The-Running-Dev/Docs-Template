@@ -4,6 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 import { getData } from './src/data';
 import { GlobalConfig } from './src/entities';
+import { filterNavbarItems } from './src/config/FeaturesConfig/docsOnly';
 import { globalConfig as configData } from './data/';
 
 const globalConfig = getData<GlobalConfig>(configData);
@@ -43,7 +44,7 @@ const config: Config = {
     navbar: {
       ...globalConfig?.theme?.navbar,
       hideOnScroll: false,
-      items: [
+      items: filterNavbarItems(globalConfig.features, [
         {
           type: 'doc',
           docId: 'template-overview',
@@ -86,7 +87,7 @@ const config: Config = {
           type: 'custom-Admin',
           position: 'right'
         }
-      ]
+      ])
     },
     colorMode: {
       defaultMode: 'dark',
