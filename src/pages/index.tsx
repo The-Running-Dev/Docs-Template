@@ -3,8 +3,16 @@ import clsx from 'clsx';
 import useDocusaurusContext from '../docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
+import Head from '@docusaurus/Head';
+import { Redirect } from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 
-import { Features, useFeatureFlag } from '../config/FeaturesConfig';
+import {
+  Features,
+  isDocsOnly,
+  useFeatureFlag,
+  useFeaturesConfig
+} from '../config/FeaturesConfig';
 import PortfolioPage from '../components/Portfolio';
 
 import styles from './index.module.css';
@@ -48,6 +56,20 @@ function HomepageHeader() {
 export default function Home(): ReactNode {
   const usePortfolioPageAsIndex = useFeatureFlag(Features.PortfolioPageAsIndex);
   const enablePortfolioPage = useFeatureFlag(Features.PortfolioPage);
+  const docsOnly = isDocsOnly(useFeaturesConfig());
+  const docsUrl = useBaseUrl('/docs');
+
+  if (docsOnly) {
+    // The meta refresh covers the static HTML, where <Redirect> renders nothing.
+    return (
+      <>
+        <Head>
+          <meta httpEquiv="refresh" content={`0; url=${docsUrl}`} />
+        </Head>
+        <Redirect to={docsUrl} />
+      </>
+    );
+  }
 
   // If UsePortfolioPageAsIndex is enabled AND portfolio page is enabled, show the Portfolio page directly
   if (usePortfolioPageAsIndex && enablePortfolioPage) {

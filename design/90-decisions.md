@@ -12,3 +12,16 @@ Reversibility: cheap — re-running `/install` and answering "yes, add the desig
 <A staging area, not a home. Things noticed mid-slice that were deliberately not acted on. `/track` turns each into a GitHub issue and removes it from here. An item that is a *decision* rather than a *todo* belongs below as an entry, not in an issue.>
 
 ---
+
+### 2026-12-25 — Docs-only mode is an opt-in flag, not a removal
+
+Context: this repository's published site opened on the portfolio welcome page
+and listed CV, Portfolio and Projects in its menu. `portfolio.subzerodev.com`
+is built from the same `src/pages/` and navbar.
+Chosen: `features.docsOnly` in `config/globalConfig.yml`, off when unset and
+ignored when `portfolioPageAsIndex` is true. `/` redirects to `/docs`; the
+Demos menu stays.
+Rejected: editing the navbar and `src/pages/index.tsx` unconditionally, which
+would change the portfolio site; deleting the portfolio pages, for the same
+reason.
+Reversibility: cheap

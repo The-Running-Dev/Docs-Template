@@ -23,14 +23,17 @@
       "@docusaurus/useDocusaurusContext": [
         "node_modules/@docusaurus/core/lib/client/exports/useDocusaurusContext"
       ],
+      "@docusaurus/Head": [
+        "node_modules/@docusaurus/core/lib/client/exports/Head"
+      ],
+      "@docusaurus/router": [
+        "node_modules/@docusaurus/core/lib/client/exports/router"
+      ],
       "@docusaurus/useBaseUrl": [
         "node_modules/@docusaurus/core/lib/client/exports/useBaseUrl"
       ]
     },
-    "types": [
-      "node",
-      "vitest/globals"
-    ]
+    "types": ["node", "vitest/globals"]
   },
   "include": [
     "src",

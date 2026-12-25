@@ -18,7 +18,8 @@ export const FeaturesConfigSchema = z.object({
   portfolioPage: z.boolean(),
   projectsPage: z.boolean(),
   portfolioPageAsIndex: z.boolean(),
-  dataCaching: z.boolean()
+  dataCaching: z.boolean(),
+  docsOnly: z.boolean().optional()
 });
 
 // Export the schema with a consistent name for registration
