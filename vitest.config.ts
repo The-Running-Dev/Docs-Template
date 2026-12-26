@@ -33,17 +33,14 @@ export function DocusaurusContextProvider({ children }) { return children; }`;
   },
   resolve: {
     alias: {
+      '../../data/home.md': fileURLToPath(
+        new URL('./src/test/mocks/HomeReadme.tsx', import.meta.url)
+      ),
+      '@theme/MDXContent': fileURLToPath(
+        new URL('./src/test/mocks/MDXContent.tsx', import.meta.url)
+      ),
       '@theme/Layout': fileURLToPath(
         new URL('./src/test/mocks/Layout.tsx', import.meta.url)
-      ),
-      '@docusaurus/Head': fileURLToPath(
-        new URL('./src/test/mocks/Head.tsx', import.meta.url)
-      ),
-      '@docusaurus/useBaseUrl': fileURLToPath(
-        new URL('./src/test/mocks/useBaseUrl.ts', import.meta.url)
-      ),
-      '@docusaurus/router': fileURLToPath(
-        new URL('./src/test/mocks/router.tsx', import.meta.url)
       ),
       '@theme/Heading': fileURLToPath(
         new URL('./src/test/mocks/Heading.tsx', import.meta.url)

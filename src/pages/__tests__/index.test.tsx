@@ -19,11 +19,6 @@ vi.mock('../../config/FeaturesConfig', async () => {
       features.current[FeatureToConfigMap[feature]] === true
   };
 });
-vi.mock('@docusaurus/router', () => ({
-  Redirect: ({ to }: { to: string }) => <div data-testid="redirect">{to}</div>
-}));
-vi.mock('@docusaurus/Head', () => ({ default: () => null }));
-vi.mock('@docusaurus/useBaseUrl', () => ({ default: (url: string) => url }));
 vi.mock('@theme/Layout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }));
@@ -39,17 +34,17 @@ describe('home page', () => {
     features.current = { portfolioPage: true, cvPage: true };
   });
 
-  it('redirects to the docs in docs-only mode', () => {
+  it('shows the README in docs-only mode', () => {
     features.current.docsOnly = true;
     render(<Home />);
-    expect(screen.getByTestId('redirect')).toHaveTextContent('/docs');
+    expect(screen.getByTestId('readme')).toBeInTheDocument();
     expect(screen.queryByText(/technical portfolio/)).toBeNull();
   });
 
   it('keeps the welcome page when the flag is unset', () => {
     render(<Home />);
     expect(screen.getByText('View Portfolio')).toBeInTheDocument();
-    expect(screen.queryByTestId('redirect')).toBeNull();
+    expect(screen.queryByTestId('readme')).toBeNull();
   });
 
   it('keeps the portfolio index even if docsOnly is inherited', () => {
@@ -57,6 +52,6 @@ describe('home page', () => {
     features.current.portfolioPageAsIndex = true;
     render(<Home />);
     expect(screen.getByTestId('portfolio')).toBeInTheDocument();
-    expect(screen.queryByTestId('redirect')).toBeNull();
+    expect(screen.queryByTestId('readme')).toBeNull();
   });
 });

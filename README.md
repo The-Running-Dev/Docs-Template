@@ -115,8 +115,8 @@ For detailed setup guides, configuration options, theme customization, and examp
 
 - **[Development Workflow](/docs/advanced/development-workflow)** - Enhanced tooling and quality assurance
 - **[Theme System](/docs/core-systems/theme-system)** - 10 dynamic color themes
-- **[Component Architecture](/docs/core-systems/)** - Badge system, GitHub links, comments
-- **[Configuration](/docs/configuration/)** - YAML-based configuration system and setup options
+- **[Component Architecture](/docs/core-systems)** - Badge system, GitHub links, comments
+- **[Configuration](/docs/configuration)** - YAML-based configuration system and setup options
 
 ## 🎯 Recent Updates
 

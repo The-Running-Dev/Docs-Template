@@ -66,6 +66,7 @@ import * as path from 'path';
 import * as yaml from 'js-yaml';
 
 import { GlobalConfig } from '../src/entities';
+import { writeHomePage } from './write-home-page';
 import type { Theme } from '../src/components/ThemeSwitcher/models';
 import type { CustomNavBarLink } from '../src/components/NavBarLinks/models';
 
@@ -815,6 +816,7 @@ export class PreBuild {
       this.processYamlToJson();
       await this.processSourceMap();
       this.copyMarkdown();
+      writeHomePage(path.join(__dirname, '..'), this.config.features);
       this.generateNavbar();
       this.generateThemeConfig();
       this.createDataIndex();

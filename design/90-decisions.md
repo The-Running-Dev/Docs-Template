@@ -19,8 +19,10 @@ Context: this repository's published site opened on the portfolio welcome page
 and listed CV, Portfolio and Projects in its menu. `portfolio.subzerodev.com`
 is built from the same `src/pages/` and navbar.
 Chosen: `features.docsOnly` in `config/globalConfig.yml`, off when unset and
-ignored when `portfolioPageAsIndex` is true. `/` redirects to `/docs`; the
-Demos menu stays.
+ignored when `portfolioPageAsIndex` is true. `/` shows `README.md` (written to
+`data/home.md` by the pre-build, as the site was published before #17); the
+Demos menu stays. PR 85 first redirected `/` to `/docs`, which was not what the
+site was meant to show.
 Rejected: editing the navbar and `src/pages/index.tsx` unconditionally, which
 would change the portfolio site; deleting the portfolio pages, for the same
 reason.
