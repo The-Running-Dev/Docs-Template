@@ -65,7 +65,7 @@ export interface FeaturesConfig {
   adminUI: boolean;
 
   /**
-   * Publish a documentation-only site: `/` redirects to the docs and the CV,
+   * Publish a documentation-only site: `/` shows the project README and the CV,
    * Portfolio, Projects and Admin navbar entries are left out. Off when unset.
    */
   docsOnly?: boolean;

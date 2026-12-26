@@ -163,6 +163,7 @@ set-environment.ps1
 static/CNAME
 
 data/index.ts
+data/home.md
 
 # Merge and patch leftovers. Git writes *.orig when a conflict is resolved and
 # `patch` writes *.rej for rejected hunks; both are local scratch that has been

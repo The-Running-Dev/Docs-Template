@@ -37,7 +37,7 @@ features:
   projectsPage: true
   dataCaching: true
   adminUI: false
-  # `/` redirects to /docs and the CV, Portfolio, Projects and Admin navbar
+  # `/` shows README.md and the CV, Portfolio, Projects and Admin navbar
   # entries are hidden. Ignored when portfolioPageAsIndex is true.
   docsOnly: true
 
