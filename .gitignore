@@ -21,6 +21,8 @@ web_modules/
 
 # Package outputs
 *.tgz
+# The unpublished MCP packages are committed until they are on npm.
+!vendor/*.tgz
 
 # =============================================================================
 # LOGS AND DIAGNOSTICS

@@ -18,6 +18,18 @@ const config: Config = {
     mermaid: true
   },
   themes: ['@docusaurus/theme-mermaid'],
+  // Opt-in: MCP_CONTENT=true also writes the MCP content bundle (see
+  // vendor/README.md). Spread so that the key is absent when it is off.
+  ...(process.env.MCP_CONTENT === 'true'
+    ? {
+        plugins: [
+          [
+            '@subzerodevelopment/docusaurus-plugin-mcp-content',
+            { sourceId: 'docs-template' }
+          ]
+        ]
+      }
+    : {}),
   i18n: {
     defaultLocale: 'en',
     locales: ['en']

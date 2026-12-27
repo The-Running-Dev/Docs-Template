@@ -6,6 +6,7 @@ settings:
 
 overrides:
   vite: ^6.0.7
+  '@subzerodevelopment/mcp-contracts': file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz
 
 importers:
 
@@ -47,6 +48,9 @@ importers:
       '@mdx-js/react':
         specifier: ^3.0.0
         version: 3.1.0(@types/react@19.1.10)(react@19.1.1)
+      '@subzerodevelopment/docusaurus-plugin-mcp-content':
+        specifier: file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz
+        version: file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz(@docusaurus/core@3.10.1(@mdx-js/react@3.1.0(@types/react@19.1.10)(react@19.1.1))(acorn@8.15.0)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.6.3))
       '@types/react-router-dom':
         specifier: ^5.3.3
         version: 5.3.3
@@ -2312,6 +2316,18 @@ packages:
   '@slorber/remark-comment@1.0.0':
     resolution: {integrity: sha512-RCE24n7jsOj1M0UPvIQCHTe7fI0sFL4S2nwKVWwHyVr/wI/H8GosgsJGyhnsZoGFnD/P2hLf1mSbrrgSLN93NA==}
 
+  '@subzerodevelopment/docusaurus-plugin-mcp-content@file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz':
+    resolution: {integrity: sha512-n10qSb57gaFYjTQcCe3dvKZSmcQM/9fsegt56fR76WzuEIjSdMf9VGF/ZJclrrGeyTyPOowTJzTfozNpuSf8ww==, tarball: file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz}
+    version: 0.0.0
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@docusaurus/core': ^3.10.0
+
+  '@subzerodevelopment/mcp-contracts@file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz':
+    resolution: {integrity: sha512-wUOcbBCYbuxpvUmHZQlfcwFW6yA9O2mGLouyJD4bKUtFD8E2WNbnQq91wfXEeqyenZEy17GQnxl2ngNkx9kGkQ==, tarball: file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz}
+    version: 0.0.0
+    engines: {node: '>=22'}
+
   '@svgr/babel-plugin-add-jsx-attribute@8.0.0':
     resolution: {integrity: sha512-b9MIk7yhdS1pMCZM8VeNfUlSKVRhsHZNMl5O9SfaX0l0t5wjdgu4IDzGB8bpnGBBOjGST3rRFVsaaEtI4W6f7g==}
     engines: {node: '>=14'}
@@ -4055,6 +4071,10 @@ packages:
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
     engines: {node: '>=0.12'}
+
+  entities@9.0.0:
+    resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
+    engines: {node: '>=20.19.0'}
 
   error-ex@1.3.2:
     resolution: {integrity: sha512-7dFHNmqeFSEt2ZBsCriorKnn3Z2pj+fd9kmI6QoWw4//DL+icEBfc0U7qJCisqrTsKTjw4fNFy2pW9OqStD84g==}
@@ -5855,6 +5875,9 @@ packages:
 
   parse5@7.3.0:
     resolution: {integrity: sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==}
+
+  parse5@8.1.1:
+    resolution: {integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==}
 
   parseurl@1.3.3:
     resolution: {integrity: sha512-CiyeOxFT/JZyN5m0z9PfXw4SCBJ6Sygz1Dpl0wqjlhDEGGBP1GnsUVEL0p63hoG1fcj3fHynXi9NYO4nWOL+qQ==}
@@ -10684,6 +10707,14 @@ snapshots:
       micromark-util-character: 1.2.0
       micromark-util-symbol: 1.1.0
 
+  '@subzerodevelopment/docusaurus-plugin-mcp-content@file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz(@docusaurus/core@3.10.1(@mdx-js/react@3.1.0(@types/react@19.1.10)(react@19.1.1))(acorn@8.15.0)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.6.3))':
+    dependencies:
+      '@docusaurus/core': 3.10.1(@mdx-js/react@3.1.0(@types/react@19.1.10)(react@19.1.1))(acorn@8.15.0)(debug@4.4.1)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.6.3)
+      '@subzerodevelopment/mcp-contracts': file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz
+      parse5: 8.1.1
+
+  '@subzerodevelopment/mcp-contracts@file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz': {}
+
   '@svgr/babel-plugin-add-jsx-attribute@8.0.0(@babel/core@7.28.3)':
     dependencies:
       '@babel/core': 7.28.3
@@ -12698,6 +12729,8 @@ snapshots:
   entities@6.0.1: {}
 
   entities@7.0.1: {}
+
+  entities@9.0.0: {}
 
   error-ex@1.3.2:
     dependencies:
@@ -15102,6 +15135,10 @@ snapshots:
   parse5@7.3.0:
     dependencies:
       entities: 6.0.1
+
+  parse5@8.1.1:
+    dependencies:
+      entities: 9.0.0
 
   parseurl@1.3.3: {}
 
