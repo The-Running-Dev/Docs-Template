@@ -10,7 +10,7 @@ preBuild:
 site:
   title: Docusaurus Template
   tagline: Template for Documentation Sites
-  url: http://docs-template.subzerodev.com/
+  url: https://docs-template.subzerodev.com/
   baseUrl: /
   organizationName: The-Running-Dev
   projectName: Docusaurus Template
