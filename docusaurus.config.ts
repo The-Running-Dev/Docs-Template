@@ -18,8 +18,11 @@ const config: Config = {
     mermaid: true
   },
   themes: ['@docusaurus/theme-mermaid'],
-  // Opt-in: MCP_CONTENT=true also writes the MCP content bundle (see
-  // vendor/README.md). Spread so that the key is absent when it is off.
+  // Opt-in: MCP_CONTENT=true also writes the MCP content bundle to
+  // artifacts/mcp-content/v1/ for the SubZeroDev MCP content host, which accepts
+  // only an https site url (apart from loopback). The plugin needs Node 22 or
+  // later. A project with its own config has to add the plugin there.
+  // Spread so that the key is absent when it is off.
   ...(process.env.MCP_CONTENT === 'true'
     ? {
         plugins: [

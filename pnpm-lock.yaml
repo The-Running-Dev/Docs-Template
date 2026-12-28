@@ -6,7 +6,6 @@ settings:
 
 overrides:
   vite: ^6.0.7
-  '@subzerodevelopment/mcp-contracts': file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz
 
 importers:
 
@@ -49,8 +48,8 @@ importers:
         specifier: ^3.0.0
         version: 3.1.0(@types/react@19.1.10)(react@19.1.1)
       '@subzerodevelopment/docusaurus-plugin-mcp-content':
-        specifier: file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz
-        version: file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz(@docusaurus/core@3.10.1(@mdx-js/react@3.1.0(@types/react@19.1.10)(react@19.1.1))(acorn@8.15.0)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.6.3))
+        specifier: 0.1.0
+        version: 0.1.0(@docusaurus/core@3.10.1(@mdx-js/react@3.1.0(@types/react@19.1.10)(react@19.1.1))(acorn@8.15.0)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.6.3))
       '@types/react-router-dom':
         specifier: ^5.3.3
         version: 5.3.3
@@ -2316,16 +2315,14 @@ packages:
   '@slorber/remark-comment@1.0.0':
     resolution: {integrity: sha512-RCE24n7jsOj1M0UPvIQCHTe7fI0sFL4S2nwKVWwHyVr/wI/H8GosgsJGyhnsZoGFnD/P2hLf1mSbrrgSLN93NA==}
 
-  '@subzerodevelopment/docusaurus-plugin-mcp-content@file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz':
-    resolution: {integrity: sha512-n10qSb57gaFYjTQcCe3dvKZSmcQM/9fsegt56fR76WzuEIjSdMf9VGF/ZJclrrGeyTyPOowTJzTfozNpuSf8ww==, tarball: file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz}
-    version: 0.0.0
+  '@subzerodevelopment/docusaurus-plugin-mcp-content@0.1.0':
+    resolution: {integrity: sha512-xZzeb0fCAfYNzszHrHduDCNGY8isB+FnXjXStFBDX3ZIxFfTU/c5pPN7J9HBvG6SZsnfiEHFb8MUxUbTMaBt2w==}
     engines: {node: '>=22'}
     peerDependencies:
       '@docusaurus/core': ^3.10.0
 
-  '@subzerodevelopment/mcp-contracts@file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz':
-    resolution: {integrity: sha512-wUOcbBCYbuxpvUmHZQlfcwFW6yA9O2mGLouyJD4bKUtFD8E2WNbnQq91wfXEeqyenZEy17GQnxl2ngNkx9kGkQ==, tarball: file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz}
-    version: 0.0.0
+  '@subzerodevelopment/mcp-contracts@0.1.0':
+    resolution: {integrity: sha512-9TyyjKhurYwYXmNCXWuZEDTkQLE+lLYOlMMaM5pkxehhTlvc0ieGiUWv+OsRylpvj+2RtNpJ2RmCpXmYRGSKTA==}
     engines: {node: '>=22'}
 
   '@svgr/babel-plugin-add-jsx-attribute@8.0.0':
@@ -10707,13 +10704,13 @@ snapshots:
       micromark-util-character: 1.2.0
       micromark-util-symbol: 1.1.0
 
-  '@subzerodevelopment/docusaurus-plugin-mcp-content@file:vendor/subzerodevelopment-docusaurus-plugin-mcp-content-0.0.0.tgz(@docusaurus/core@3.10.1(@mdx-js/react@3.1.0(@types/react@19.1.10)(react@19.1.1))(acorn@8.15.0)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.6.3))':
+  '@subzerodevelopment/docusaurus-plugin-mcp-content@0.1.0(@docusaurus/core@3.10.1(@mdx-js/react@3.1.0(@types/react@19.1.10)(react@19.1.1))(acorn@8.15.0)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.6.3))':
     dependencies:
       '@docusaurus/core': 3.10.1(@mdx-js/react@3.1.0(@types/react@19.1.10)(react@19.1.1))(acorn@8.15.0)(debug@4.4.1)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.6.3)
-      '@subzerodevelopment/mcp-contracts': file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz
+      '@subzerodevelopment/mcp-contracts': 0.1.0
       parse5: 8.1.1
 
-  '@subzerodevelopment/mcp-contracts@file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz': {}
+  '@subzerodevelopment/mcp-contracts@0.1.0': {}
 
   '@svgr/babel-plugin-add-jsx-attribute@8.0.0(@babel/core@7.28.3)':
     dependencies:

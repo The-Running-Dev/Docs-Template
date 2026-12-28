@@ -58,8 +58,6 @@ WORKDIR /template
 # holds the dependency overrides, and a frozen install fails when the lockfile
 # records overrides that the configuration does not have.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# The lockfile points at the packed packages in vendor/.
-COPY vendor ./vendor
 
 # Install dependencies
 RUN pnpm install --frozen-lockfile; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
