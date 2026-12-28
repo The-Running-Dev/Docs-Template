@@ -3,4 +3,3 @@ packages:
 
 overrides:
   vite: ^6.0.7
-  '@subzerodevelopment/mcp-contracts': file:vendor/subzerodevelopment-mcp-contracts-0.0.0.tgz
