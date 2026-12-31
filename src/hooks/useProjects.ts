@@ -6,6 +6,7 @@ import {
 } from '../../shared/types/project-types';
 import { projectsSchema } from '../config/schemas';
 import { getJsonLoader } from '../data/jsonLoader';
+import { getTagKey } from '../utils/tagKey';
 
 export function useProjects() {
   const jsonResult = useJson<unknown>('projects');
@@ -46,10 +47,10 @@ export function useProjects() {
         cat.subCategories.flatMap((sub) => sub.projects)
       );
 
+      const tagKey = getTagKey(tag);
+
       return allProjects.filter((project) =>
-        project.tags?.some((projectTag) =>
-          projectTag.toLowerCase().includes(tag.toLowerCase())
-        )
+        project.tags?.some((projectTag) => getTagKey(projectTag) === tagKey)
       );
     },
     [data]

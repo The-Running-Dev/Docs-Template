@@ -4,6 +4,7 @@ import Section from './Section';
 import CardGrid from './CardGrid';
 import ProjectCard from './ProjectCard';
 import ProjectsLink from './ProjectsLink';
+import { getTagKey } from '../../../utils/tagKey';
 import { Project } from '../../../../shared/types/project-types';
 
 interface RecentProjectsProps {
@@ -19,7 +20,7 @@ export default function RecentProjects({
 
   const renderProjectTags = (tags: string[]) => {
     return tags.map((tag: string, tagIdx: number) => {
-      const normalizedTagKey = `tag-${tag.toLowerCase().replace(/\s+/g, '-')}`;
+      const normalizedTagKey = `tag-${getTagKey(tag)}`;
 
       return (
         <ProjectsLink

@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { ProcessedCategory } from '../../../../shared/types/project-types';
 import { InlineEditMode } from '../InlineEditMode';
+import { getTagKey } from '../../../utils/tagKey';
 
 interface ProjectGridProps {
   categories: ProcessedCategory[];
@@ -162,7 +163,7 @@ export default function ProjectGrid({
               {project.tags && project.tags.length > 0 && (
                 <div className="projectTags">
                   {project.tags.map((tag) => {
-                    const normalizedTagKey = `tag-${tag.toLowerCase().replace(/\s+/g, '-')}`;
+                    const normalizedTagKey = `tag-${getTagKey(tag)}`;
                     const isActive = searchTerm
                       ? hasSearchResults
                       : activeFilter === normalizedTagKey;

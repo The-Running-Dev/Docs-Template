@@ -1,4 +1,5 @@
 import { useProjects } from '../../../hooks/useProjects';
+import { getTagKey } from '../../../utils/tagKey';
 
 /**
  * Utility function to map technology names to their corresponding subcategory filter keys
@@ -83,7 +84,7 @@ export function useTechnologyMapping() {
     }
     
     // Fallback to tag filter if no subcategory match found
-    return `tag-${techName.toLowerCase().replace(/\s+/g, '-')}`;
+    return `tag-${getTagKey(techName)}`;
   };
 
   return {

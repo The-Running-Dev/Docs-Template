@@ -14,6 +14,7 @@ import {
   generateTagTiers,
   applyDateFiltering
 } from '../utils';
+import { getTagKey } from '../../../utils/tagKey';
 
 /**
  * Processor configuration options
@@ -293,10 +294,7 @@ function applyFiltering(
                   return false;
                 }
 
-                return project.tags.some((tag) => {
-                  const normalizedTag = tag.toLowerCase().replace(/\s+/g, '-');
-                  return normalizedTag === tagKey;
-                });
+                return project.tags.some((tag) => getTagKey(tag) === tagKey);
               })
             }))
             .filter((sub) => sub.projects.length > 0)

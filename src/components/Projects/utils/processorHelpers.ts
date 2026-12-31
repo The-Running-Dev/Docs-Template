@@ -3,6 +3,7 @@ import {
   FilterOption,
   ProjectStats
 } from '../../../../shared/types/project-types';
+import { getTagKey } from '../../../utils/tagKey';
 /**
  * Calculate project statistics
  */
@@ -397,7 +398,7 @@ export function generateTagTiers(categories: ProcessedCategory[]): TagTiers {
   // Convert to FilterOption array with project counts, sorted by count (descending)
   const tagOptions = Array.from(tagCounts.entries())
     .map(([tag, count]) => ({
-      key: `tag-${tag.toLowerCase().replace(/\s+/g, '-')}`,
+      key: `tag-${getTagKey(tag)}`,
       label: `${tag} (${count})`,
       category: 'tag',
       count: count
